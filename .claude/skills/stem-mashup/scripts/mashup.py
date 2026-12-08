@@ -183,6 +183,14 @@ def refine_downbeat(t: Track, c: float) -> Tuple[float, float]:
 
 USER_TOL = 3.0   # owner: a switch may sit at most ~3 s from the time the user asked for
 SNAP = "phrase"  # spec "snap": "downbeat" (dance) = nearest downbeat to the user's time
+# spec "variant" presets (explicit spec keys win):
+#   mashup: true stem mashup, per-pair move choice, vocal-over-beat first where gates pass
+#   dance:  choreography-safe, songs as recorded, nearest-downbeat switches, 2-bar blend or cut
+VARIANTS = {
+    "mashup": {"moves": "auto", "snap": "phrase", "blend_bars": 8, "bridge_bars": 4,
+               "bridge_style": "auto"},
+    "dance": {"moves": "legacy", "snap": "downbeat", "blend_bars": 2, "bridge_style": "cut"},
+}
 
 
 def _user_cands(t: Track, target: float, lo_floor: float = -1.0) -> np.ndarray:
@@ -911,6 +919,10 @@ def main() -> int:
         meta = {"tracks": [{"name": t.name, "path": str(t.path), "bpm": round(t.bpm, 2),
                             "key": t.a["key"]["camelot"], "lyric_lines": len(t.lines)} for t in tracks]}
         global SNAP
+        variant = spec.get("variant", "mashup")
+        if variant not in VARIANTS:
+            raise ValueError(f"variant must be one of {sorted(VARIANTS)}, got {variant!r}")
+        spec = VARIANTS[variant] | spec        # explicit spec keys override the variant preset
         SNAP = spec.get("snap", "phrase")
         if SNAP not in ("phrase", "downbeat"):
             raise ValueError(f"snap must be phrase|downbeat, got {SNAP!r}")

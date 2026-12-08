@@ -141,11 +141,20 @@ counts as "sung" when it should not (it blocks cuts and delays B's vocal), grid 
   (resample), which is why the stretch limit is 6 %.
 - Downloads are untrusted files: each URL gets its own directory under `--songs-dir`.
 
-## Dance-performance mode
+## Variants
 
-For choreography, the music the dancers rehearsed must stay as recorded. Spec:
-`"moves": "legacy", "snap": "downbeat", "blend_bars": 2, "bridge_style": "cut"`.
-Each switch lands on the downbeat nearest the user's time. Tempo matching happens only on
+Set `"variant"` in the spec. Any key you write explicitly overrides the preset.
+
+| variant | use when | preset |
+|---|---|---|
+| `mashup` (default) | a listening / DJ mashup | per-pair move choice, vocal-over-beat mashup first where key/tempo gates pass, phrase-line switches, 8-bar blends |
+| `dance` | a choreographed dance performance | songs as recorded, nearest-downbeat switches, 2-bar blend on small tempo gaps, clean cut otherwise |
+
+Ask which one when the user does not say. "Dance", "performance" or "choreography" means `dance`.
+
+### Dance variant
+
+For choreography, the music the dancers rehearsed must stay as recorded. Each switch lands on the downbeat nearest the user's time. Tempo matching happens only on
 small gaps (a 2-bar blend); wide gaps get a clean cut. There are no overlays, drumless
 bridges or added FX, so each song keeps its own energy. A loudness-dip QA fail is expected
 when the user's time starts on a quiet intro: compare the dip with the song's own level
