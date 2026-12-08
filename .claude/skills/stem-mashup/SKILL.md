@@ -140,3 +140,13 @@ counts as "sung" when it should not (it blocks cuts and delays B's vocal), grid 
 - Shell allowlist blocks the `rubberband` CLI here, so tempo matching is varispeed
   (resample), which is why the stretch limit is 6 %.
 - Downloads are untrusted files: each URL gets its own directory under `--songs-dir`.
+
+## Dance-performance mode
+
+For choreography, the music the dancers rehearsed must stay as recorded. Spec:
+`"moves": "legacy", "snap": "downbeat", "blend_bars": 2, "bridge_style": "cut"`.
+Each switch lands on the downbeat nearest the user's time. Tempo matching happens only on
+small gaps (a 2-bar blend); wide gaps get a clean cut. There are no overlays, drumless
+bridges or added FX, so each song keeps its own energy. A loudness-dip QA fail is expected
+when the user's time starts on a quiet intro: compare the dip with the song's own level
+there before treating it as a fault.

@@ -182,12 +182,17 @@ def refine_downbeat(t: Track, c: float) -> Tuple[float, float]:
 
 
 USER_TOL = 3.0   # owner: a switch may sit at most ~3 s from the time the user asked for
+SNAP = "phrase"  # spec "snap": "downbeat" (dance) = nearest downbeat to the user's time
 
 
 def _user_cands(t: Track, target: float, lo_floor: float = -1.0) -> np.ndarray:
     """Phrase lines within USER_TOL of a user time; if none, any downbeat in there (still on
     the bar), else the exact time. Never further than USER_TOL from what the user asked."""
     lo, hi = max(target - USER_TOL, lo_floor), target + USER_TOL
+    if SNAP == "downbeat":   # dance: the single nearest downbeat, choreography counts stay exact
+        db = np.asarray(t.a.get("downbeat_times") or [], float)
+        db = db[(db >= lo) & (db <= hi)]
+        return db[[int(np.argmin(np.abs(db - target)))]] if len(db) else np.array([max(target, lo_floor)])
     g = grid4(t)
     g = g[(g >= lo) & (g <= hi)] if len(g) else g
     if len(g):
@@ -905,6 +910,10 @@ def main() -> int:
             prepare(t, Path(a.songs_dir), spec.get("lang"), cache, log)
         meta = {"tracks": [{"name": t.name, "path": str(t.path), "bpm": round(t.bpm, 2),
                             "key": t.a["key"]["camelot"], "lyric_lines": len(t.lines)} for t in tracks]}
+        global SNAP
+        SNAP = spec.get("snap", "phrase")
+        if SNAP not in ("phrase", "downbeat"):
+            raise ValueError(f"snap must be phrase|downbeat, got {SNAP!r}")
         bb, br = int(spec.get("blend_bars", 8)), int(spec.get("bridge_bars", 4))
         want = spec.get("bridge_style", "auto")
         if want not in ("auto", "bridge", "cut"):
