@@ -47,11 +47,16 @@ def _sha256(path: Path) -> str:
 
 
 def _stem_dir(src_cache: Path, digest: str) -> Optional[Path]:
+    # agent_bridge.separate caches at songs/<id16>/stems/<model>/; the old layout is stems/<sha256>_<model>/
     for model in MODELS:
-        d = src_cache / "stems" / f"{digest}_{model}"
-        if all(any((d / f"{n}{ext}").exists() for ext in (".flac", ".wav")) for n in STEM_NAMES):
-            return d
+        for d in (src_cache / "songs" / digest[:16] / "stems" / model, src_cache / "stems" / f"{digest}_{model}"):
+            if _has_stems(d):
+                return d
     return None
+
+
+def _has_stems(d: Path) -> bool:
+    return all(any((d / f"{n}{ext}").exists() for ext in (".flac", ".wav")) for n in STEM_NAMES)
 
 
 def seed_cache(dst: Path, src_cache: Path, songs: list[Path]) -> dict:
@@ -72,7 +77,8 @@ def seed_cache(dst: Path, src_cache: Path, songs: list[Path]) -> dict:
         shutil.copy2(song, dst / "uploads" / f"{sid}{song.suffix.lower()}")
         for f in (src_cache / "analysis").glob(f"{digest}*.json"):
             shutil.copy2(f, dst / "analysis" / f.name)
-        to = dst / "stems" / sd.name
+        # the throwaway app reads the flat layout: stems/<sha256>_<model>/ (stem_set with a root)
+        to = dst / "stems" / f"{digest}_{sd.name.removeprefix(digest + '_')}"
         to.mkdir(parents=True, exist_ok=True)
         stems = {}
         for f in sd.iterdir():
